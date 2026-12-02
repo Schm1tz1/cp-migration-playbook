@@ -9,8 +9,8 @@ spec:
   oneReplicaPerNode: true
   dataVolumeCapacity: 1G
   image:
-    application: confluentinc/cp-server:8.1.0
-    init: confluentinc/confluent-init-container:3.1.0
+    application: confluentinc/cp-server:8.4.1
+    init: confluentinc/confluent-init-container:3.4.1
   configOverrides:
     server:
       - default.replication.factor=3
@@ -24,8 +24,8 @@ metadata:
 spec:
   replicas: 3
   image:
-    application: confluentinc/cp-server:8.1.0
-    init: confluentinc/confluent-init-container:3.1.0
+    application: confluentinc/cp-server:8.4.1
+    init: confluentinc/confluent-init-container:3.4.1
   license:
     globalLicense: true
   configOverrides:
@@ -64,8 +64,8 @@ spec:
   replicas: 1
   enableSchemaExporter: true
   image:
-    application: confluentinc/cp-schema-registry:8.1.0
-    init: confluentinc/confluent-init-container:3.1.0
+    application: confluentinc/cp-schema-registry:8.4.1
+    init: confluentinc/confluent-init-container:3.4.1
   license:
     globalLicense: true
   dependencies:

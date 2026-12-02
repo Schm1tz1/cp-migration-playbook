@@ -95,6 +95,12 @@ $ diff old.txt new.txt
 
 # Finally: promote
 ./clink_cli_3_promote.sh
+
+# Delete link again
+./clink_cli_4_delete.sh
+
+# Create Topic CRs for migrated topics and apply
+./clink_cli_5_add_cfk_cr.sh
 ```
 
 ### Manual Steps
@@ -178,7 +184,7 @@ $ kubectl exec kafka-0 -n confluent -it \
   -- curl -k http://localhost:8090/kafka/v3/clusters | jq '.data[].cluster_id'
 "Kh49VqjhTomwNiBhiqIEAA"
 ```
-Apply `topic-new.yaml` by CR:
+Apply `topic-new.yaml` by CR to let CFk track the resource:
 ```shell
 kubectl apply -f topic-new.yaml
 ```
@@ -189,6 +195,7 @@ NAMESPACE   NAME             REPLICAS   PARTITION   STATUS    CLUSTERID         
 confluent   test-topic       1          6           CREATED   Kh49VqjhTomwNiBhiqIEAA   10m
 confluent   test-topic-new   1          6           CREATED   PX_J8slKTsmGZNfNMSEkOw   1m
 ```
+To create a batch YAML for the destination cluster, have a look at the script [import-topics-to-cr.sh](../scripts/import-topics-to-cr.sh).
 
 * Delete old topic:
 ```shell
