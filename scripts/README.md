@@ -1,10 +1,11 @@
 # Kafka/CFK Load Test Scripts
 
-Three scripts for spinning up a Kafka test workload on a CFK (Confluent for
+Scripts for spinning up a Kafka test workload on a CFK (Confluent for
 Kubernetes) cluster: bulk topic creation, bulk consumer group creation, and
-test data production. Each script runs its work inside a **single**
+test data production. The workload scripts run their work inside a **single**
 `kubectl exec` session (a loop executed remotely in the pod) rather than one
 `kubectl exec` per item, so they stay fast even at 1000+ topics/groups.
+`import-topics-to-cr.sh` generates KafkaTopic CRs for existing topics.
 
 ## Contents
 
@@ -13,6 +14,7 @@ test data production. Each script runs its work inside a **single**
 | `create-topics.sh` | Creates a batch of topics on the Kafka broker pod |
 | `create-consumer-groups.sh` | Creates a batch of consumer groups and sets their offsets to **latest** across a set of topics |
 | `produce-test-data.sh` | Produces random test messages into topics via `kcat` |
+| `import-topics-to-cr.sh` | Generates KafkaTopic CRs for existing non-internal topics |
 
 ## Prerequisites
 
@@ -114,6 +116,37 @@ cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w <size> | head -n <count> | kcat 
 | `-P` | kcat pod name | `kcat` |
 | `-N` | Namespace | *(none)* |
 | `-j` | Topics produced concurrently | `1` |
+
+### `import-topics-to-cr.sh`
+Topics created manually with `kafka-topics` (or promoted mirror topics) are not
+tracked by the operator. `import-topics-to-cr.sh` execs into a broker, lists
+non-internal topics (names starting with `_` are skipped by default), and writes
+one `KafkaTopic` CR per topic with the existing partition count, replication
+factor and topic-level config overrides.
+
+```shell
+# Defaults: destination namespace, kafka-0, cluster "kafka"
+./scripts/import-topics-to-cr.sh -n destination -c kafka
+
+# Review and apply; the operator adopts the topics, it does not recreate them
+kubectl apply --dry-run=server -f imported-kafkatopics.yaml
+kubectl apply -f imported-kafkatopics.yaml
+```
+
+* Read from another cluster/namespace: `-n source -c kafka -o source-topics.yaml`
+* Filter topics: `--include '^orders'` / `--exclude '^test-'`
+  (topics starting with `_` are excluded by default; use `--exclude ''` to
+  include them)
+* Verbose per-topic progress and filtering details: `-v` / `--verbose`
+* Emit `kafkaRestClassRef` instead of `kafkaClusterRef`: `--rest-class kafka-rest`
+* Print to stdout: `-o -`
+* `metadata.name` is a sanitized Kubernetes name; `spec.name` keeps the original
+  Kafka topic name (same pattern as the operator-generated mirror topic CRs).
+* Only topic-level overrides are copied from `kafka-configs`; broker defaults are
+  intentionally left out.
+* Only import mirror topics after they have been promoted (or after the link has
+  been deleted). An active mirror topic is read-only and cannot be reconciled by
+  the operator.
 
 ## Notes & caveats
 
